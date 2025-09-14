@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BikinIn - Bikin Apa Aja, Dibikinin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1a202c;
+            overflow-x: hidden;
+        }
+        .section-fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1s ease-out, transform 1s ease-out;
+        }
+        .section-fade-in.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .product-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+        }
+        .text-gradient-main {
+            background: linear-gradient(45deg, #4c51bf, #6b46c1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn-buy {
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+        .btn-buy:hover {
+            transform: scale(1.05);
+            background-color: #5a67d8;
+        }
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            background-color: #2f855a;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            z-index: 1000;
+        }
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        /* Cart Modal */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .modal-content {
+            position: relative;
+            background-color: #fff;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            animation: scaleIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { from { transform: scale(0.9); } to { transform: scale(1); } }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #333;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        /* FAQ Accordion */
+        .accordion-item {
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .accordion-header {
+            cursor: pointer;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .accordion-content {
+            padding: 0 1.5rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out, padding 0.3s ease-in-out;
+        }
+        .accordion-content.is-expanded {
+            max-height: 200px; /* Adjust as needed */
+            padding-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="text-3xl font-extrabold text-gradient-main">BikinIn</a>
+            <div class="flex items-center space-x-6">
+                <div class="hidden md:flex space-x-6">
+                    <a href="#code" class="text-gray-600 hover:text-blue-600 font-medium">Source Code</a>
+                    <a href="#ebook" class="text-gray-600 hover:text-blue-600 font-medium">E-book</a>
+                    <a href="#fitur" class="text-gray-600 hover:text-blue-600 font-medium">Fitur</a>
+                    <a href="#faq" class="text-gray-600 hover:text-blue-600 font-medium">FAQ</a>
+                </div>
+                <button id="cart-button" class="relative text-gray-600 hover:text-blue-600 focus:outline-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"></path>
+                    </svg>
+                    <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                </button>
+                <button id="menu-button" class="md:hidden text-gray-600 hover:text-blue-600 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden bg-white shadow-md">
+            <a href="#code" class="block py-3 px-6 text-gray-600 hover:bg-gray-100">Source Code</a>
+            <a href="#ebook" class="block py-3 px-6 text-gray-600 hover:bg-gray-100">E-book</a>
+            <a href="#fitur" class="block py-3 px-6 text-gray-600 hover:bg-gray-100">Fitur</a>
+            <a href="#faq" class="block py-3 px-6 text-gray-600 hover:bg-gray-100">FAQ</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="h-screen flex items-center justify-center text-center p-6 bg-gray-100">
+            <div class="space-y-6 max-w-3xl section-fade-in">
+                <h1 class="text-5xl sm:text-6xl md:text-7xl font-extrabold leading-tight text-gradient-main">
+                    BikinApaAja, Dibikinin.
+                </h1>
+                <p class="text-lg sm:text-xl text-gray-600 leading-relaxed">
+                    BikinIn hadir buat kamu yang butuh solusi digital cepat, rapi, dan nggak ribet. Mau bikin website, aplikasi, e-book, atau butuh source code? Semua bisa dibikinin ✨ Tinggal kasih ide, biar kami yang wujudkan jadi karya keren!
+                </p>
+                <a href="#code" class="inline-block bg-blue-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg btn-buy">
+                    Cek Produk
+                </a>
+            </div>
+        </section>
+
+        <!-- Product Section: Source Code -->
+        <section id="code" class="py-20 bg-white section-fade-in">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-12 text-blue-800">Source Code & Website</h2>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Product Card 1 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Landing Page Startup</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Template landing page modern dengan animasi, cocok untuk startup dan portofolio.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp250k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-1', name: 'Landing Page Startup', price: 250000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Product Card 2 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Sistem Manajemen Toko</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Sistem manajemen inventaris dan penjualan berbasis web, lengkap dengan fitur dasbor admin.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp800k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-2', name: 'Sistem Manajemen Toko', price: 800000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Product Card 3 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">API Service untuk Proyek</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Set API siap pakai untuk berbagai kebutuhan: otentikasi, data produk, dan lainnya.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp450k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-3', name: 'API Service', price: 450000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Product Card 4 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Aplikasi Portofolio Online</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Aplikasi web satu halaman yang dapat disesuaikan untuk menampilkan proyek Anda.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp300k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-4', name: 'Aplikasi Portofolio Online', price: 300000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                     <!-- Product Card 5 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Website Toko E-commerce</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Template toko online yang siap pakai dengan fitur produk, keranjang, dan checkout.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp900k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-5', name: 'Website Toko E-commerce', price: 900000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                     <!-- Product Card 6 -->
+                    <div class="product-card bg-gray-100 rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"></polyline>
+                                <polyline points="8 6 2 12 8 18"></polyline>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Sistem Reservasi Online</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Source code untuk sistem reservasi online, cocok untuk hotel, klinik, atau restoran.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp650k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'code-6', name: 'Sistem Reservasi Online', price: 650000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Product Section: E-book -->
+        <section id="ebook" class="py-20 section-fade-in">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-12 text-blue-800">Koleksi E-book</h2>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Product Card 1 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Panduan Dasar HTML & CSS</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">E-book lengkap untuk pemula, mulai dari nol sampai bisa membuat website.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp50k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-1', name: 'Panduan Dasar HTML & CSS', price: 50000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Product Card 2 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Rahasia Jadi Freelancer Pro</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Tips dan trik praktis untuk memulai dan sukses di dunia freelance digital.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp75k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-2', name: 'Rahasia Jadi Freelancer Pro', price: 75000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Product Card 3 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Optimasi Website untuk SEO</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">E-book panduan lengkap untuk meningkatkan peringkat website Anda di Google.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp60k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-3', name: 'Optimasi Website untuk SEO', price: 60000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                     <!-- Product Card 4 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Panduan Lengkap React JS</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Pelajari cara membuat aplikasi web modern menggunakan React JS, dari dasar hingga mahir.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp90k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-4', name: 'Panduan Lengkap React JS', price: 90000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                     <!-- Product Card 5 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Desain UI/UX untuk Pemula</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Pelajari prinsip dasar desain antarmuka dan pengalaman pengguna untuk membuat produk digital yang menarik.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp85k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-5', name: 'Desain UI/UX untuk Pemula', price: 85000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                     <!-- Product Card 6 -->
+                    <div class="product-card bg-white rounded-xl shadow-md overflow-hidden">
+                        <div class="w-full h-48 flex items-center justify-center bg-gray-200 rounded-t-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20V6.5A2.5 2.5 0 0017.5 4H6.5A2.5 2.5 0 004 6.5v13z"></path>
+                            </svg>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            <h3 class="text-xl font-bold text-gray-900">Strategi Pemasaran Digital</h3>
+                            <p class="text-sm text-gray-600 line-clamp-2">Panduan komprehensif untuk mengembangkan strategi pemasaran digital yang efektif untuk bisnis Anda.</p>
+                            <div class="flex items-center justify-between font-bold">
+                                <span class="text-2xl text-red-500">Rp100k</span>
+                                <button class="bg-blue-600 text-white py-2 px-6 rounded-full btn-buy" onclick="addToCart({ id: 'ebook-6', name: 'Strategi Pemasaran Digital', price: 100000 })">Beli Sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        ---
+
+        <!-- Features Section -->
+        <section id="fitur" class="py-20 bg-gray-100 section-fade-in">
+            <div class="container mx-auto px-6 max-w-5xl">
+                <h2 class="text-4xl font-bold text-center mb-12 text-blue-800">Kenapa Memilih BikinIn?</h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+                    <div class="bg-white p-8 rounded-xl shadow-md flex flex-col items-center">
+                        <div class="text-5xl mb-4 text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2 text-gray-900">Kualitas Terbaik</h3>
+                        <p class="text-sm text-gray-600">Semua produk digital dibuat dengan standar profesional dan kode yang rapi.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl shadow-md flex flex-col items-center">
+                        <div class="text-5xl mb-4 text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2 text-gray-900">Proses Cepat</h3>
+                        <p class="text-sm text-gray-600">Tidak perlu menunggu lama, produk Anda siap dalam hitungan jam.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl shadow-md flex flex-col items-center">
+                        <div class="text-5xl mb-4 text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <line x1="10" y1="9" x2="8" y2="9"></line>
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2 text-gray-900">Harga Terjangkau</h3>
+                        <p class="text-sm text-gray-600">Kualitas premium dengan harga yang bersahabat untuk semua kalangan.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl shadow-md flex flex-col items-center">
+                        <div class="text-5xl mb-4 text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2 text-gray-900">Aman & Terpercaya</h3>
+                        <p class="text-sm text-gray-600">Transaksi Anda aman, dan kami selalu menjaga privasi data Anda.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        ---
+        
+        <!-- Testimonials Section -->
+        <section class="py-20 section-fade-in">
+            <div class="container mx-auto px-6 max-w-4xl text-center">
+                <h2 class="text-4xl font-bold mb-12 text-blue-800">Apa Kata Mereka?</h2>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Testimonial Card 1 -->
+                    <div class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center">
+                        <p class="text-lg text-gray-700 mb-4 italic">"BikinIn benar-benar bikin semua jadi gampang. Cuma kasih ide, eh hasilnya melebihi ekspektasi!"</p>
+                        <p class="font-bold text-gray-900">- Sarah, Mahasiswa</p>
+                    </div>
+                    <!-- Testimonial Card 2 -->
+                    <div class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center">
+                        <p class="text-lg text-gray-700 mb-4 italic">"Source code-nya rapi banget, mudah dipahami, dan harganya juga ramah di kantong. Rekomen!"</p>
+                        <p class="font-bold text-gray-900">- Budi, Developer Freelance</p>
+                    </div>
+                    <!-- Testimonial Card 3 -->
+                    <div class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center">
+                        <p class="text-lg text-gray-700 mb-4 italic">"Saya beli e-booknya buat belajar, materinya jelas dan praktis. Langsung bisa bikin website sendiri."</p>
+                        <p class="font-bold text-gray-900">- Rina, Pemula</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        ---
+
+        <!-- FAQ Section -->
+        <section id="faq" class="py-20 bg-gray-100 section-fade-in">
+            <div class="container mx-auto px-6 max-w-3xl">
+                <h2 class="text-4xl font-bold text-center mb-12 text-blue-800">FAQ - Pertanyaan Umum</h2>
+                <div class="space-y-4">
+                    <!-- FAQ Item 1 -->
+                    <div class="accordion-item bg-white rounded-lg shadow-md">
+                        <div class="accordion-header px-6 py-4 font-semibold text-lg text-gray-900">
+                            <span>Bagaimana cara memesan produk?</span>
+                            <span class="text-2xl transform transition-transform duration-300">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            <p class="text-gray-600">Anda cukup memilih produk yang diinginkan, tambahkan ke keranjang, lalu klik tombol 'Checkout via WhatsApp'. Pesanan Anda akan langsung terkirim ke tim kami.</p>
+                        </div>
+                    </div>
+                    <!-- FAQ Item 2 -->
+                    <div class="accordion-item bg-white rounded-lg shadow-md">
+                        <div class="accordion-header px-6 py-4 font-semibold text-lg text-gray-900">
+                            <span>Apakah produk source code bisa dimodifikasi?</span>
+                            <span class="text-2xl transform transition-transform duration-300">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            <p class="text-gray-600">Tentu saja! Semua source code yang kami jual bersifat open source, sehingga Anda bebas memodifikasi sesuai kebutuhan proyek Anda.</p>
+                        </div>
+                    </div>
+                    <!-- FAQ Item 3 -->
+                    <div class="accordion-item bg-white rounded-lg shadow-md">
+                        <div class="accordion-header px-6 py-4 font-semibold text-lg text-gray-900">
+                            <span>Apakah ada dukungan teknis setelah pembelian?</span>
+                            <span class="text-2xl transform transition-transform duration-300">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            <p class="text-gray-600">Ya, kami menyediakan dukungan teknis terbatas. Jika ada kendala, Anda bisa menghubungi tim kami melalui WhatsApp.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        ---
+
+        <!-- Payment Section -->
+        <section class="py-20 section-fade-in">
+            <div class="container mx-auto px-6 max-w-4xl text-center">
+                <h2 class="text-4xl font-bold mb-12 text-blue-800">Metode Pembayaran</h2>
+                <div class="flex flex-wrap justify-center items-center gap-6 md:gap-12">
+                     <img src="https://t3.ftcdn.net/jpg/04/34/55/36/240_F_434553675_2KSgr0rwmWFe4XQaf4AG4Gbvgn31M4OE.jpg" alt="Logo Pembayaran" class="h-48 w-full object-contain">
+                </div>
+            </div>
+        </section>
+        
+        ---
+
+        <!-- About Section -->
+        <section id="tentang" class="py-20 bg-gray-100 section-fade-in">
+            <div class="container mx-auto px-6 max-w-4xl text-center">
+                <h2 class="text-4xl font-bold mb-6 text-blue-800">Tentang BikinIn</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    BikinIn adalah workshop digital modern yang lahir dari ide untuk membantu siapa pun mewujudkan impian digital mereka. Kami menyediakan solusi cepat dan berkualitas tinggi, mulai dari source code, website, aplikasi, hingga e-book. Dengan semangat 'Bikin Apa Aja, Dibikinin', kami berkomitmen menjadi partner terpercaya Anda dalam setiap proyek digital.
+                </p>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="card bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl mb-3">⚡</div>
+                        <h3 class="font-bold text-xl mb-1">Cepat & Efisien</h3>
+                        <p class="text-sm text-gray-600">Proses kerja yang gesit, langsung ke intinya.</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl mb-3">✨</div>
+                        <h3 class="font-bold text-xl mb-1">Hasil Keren</h3>
+                        <p class="text-sm text-gray-600">Karya yang nggak cuma fungsional, tapi juga estetik.</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl mb-3">🤝</div>
+                        <h3 class="font-bold text-xl mb-1">Dukungan Maksimal</h3>
+                        <p class="text-sm text-gray-600">Kami siap support dari awal sampai produk jadi.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p>&copy; 2025 BikinIn. Semua Hak Cipta Dilindungi.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast-message" class="toast"></div>
+
+    <!-- The Cart Modal -->
+    <div id="cart-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Keranjang Belanja</h2>
+            <div id="cart-items" class="space-y-4 max-h-80 overflow-y-auto">
+                <!-- Cart items will be dynamically added here -->
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-200 flex justify-between items-center">
+                <span class="text-xl font-bold text-gray-900">Total:</span>
+                <span id="cart-total" class="text-2xl font-bold text-blue-600">Rp0</span>
+            </div>
+            <div class="mt-6 text-center">
+                <button id="checkout-btn" class="w-full bg-green-600 text-white font-semibold py-3 px-8 rounded-full btn-buy">
+                    Checkout via WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cartItems = [];
+        const whatsappNumber = '6283150866279'; // Ganti dengan nomor WhatsApp Anda
+
+        // DOM elements
+        const cartButton = document.getElementById('cart-button');
+        const cartModal = document.getElementById('cart-modal');
+        const closeBtn = document.querySelector('.close-btn');
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartTotalDisplay = document.getElementById('cart-total');
+        const cartCountDisplay = document.getElementById('cart-count');
+        const checkoutBtn = document.getElementById('checkout-btn');
+
+        // Functions
+        function showToast(message) {
+            const toast = document.getElementById('toast-message');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function updateCartCount() {
+            const count = cartItems.length;
+            cartCountDisplay.textContent = count;
+            cartCountDisplay.classList.toggle('hidden', count === 0);
+        }
+
+        function renderCart() {
+            cartItemsContainer.innerHTML = '';
+            let total = 0;
+            if (cartItems.length === 0) {
+                cartItemsContainer.innerHTML = '<p class="text-center text-gray-500">Keranjang Anda kosong.</p>';
+                checkoutBtn.disabled = true;
+                checkoutBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                checkoutBtn.classList.remove('bg-green-600');
+            } else {
+                checkoutBtn.disabled = false;
+                checkoutBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                checkoutBtn.classList.add('bg-green-600');
+                cartItems.forEach((item, index) => {
+                    total += item.price;
+                    const itemElement = document.createElement('div');
+                    itemElement.classList.add('flex', 'justify-between', 'items-center', 'bg-gray-100', 'p-3', 'rounded-lg');
+                    itemElement.innerHTML = `
+                        <div>
+                            <p class="font-semibold text-gray-900">${item.name}</p>
+                            <p class="text-sm text-gray-600">Rp${item.price.toLocaleString('id-ID')}</p>
+                        </div>
+                        <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.013 21H7.987a2 2 0 01-1.92-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    `;
+                    cartItemsContainer.appendChild(itemElement);
+                });
+            }
+            cartTotalDisplay.textContent = `Rp${total.toLocaleString('id-ID')}`;
+            updateCartCount();
+        }
+
+        function addToCart(product) {
+            cartItems.push(product);
+            showToast(`Berhasil menambahkan ${product.name} ke keranjang!`);
+            renderCart();
+        }
+
+        function removeFromCart(index) {
+            const removedItem = cartItems.splice(index, 1)[0];
+            showToast(`Berhasil menghapus ${removedItem.name} dari keranjang!`);
+            renderCart();
+        }
+
+        function checkout() {
+            if (cartItems.length === 0) {
+                showToast('Keranjang Anda kosong!');
+                return;
+            }
+            
+            let message = 'Halo BikinIn! Saya ingin memesan produk berikut:\n\n';
+            let total = 0;
+            
+            cartItems.forEach((item, index) => {
+                message += `${index + 1}. ${item.name} - Rp${item.price.toLocaleString('id-ID')}\n`;
+                total += item.price;
+            });
+
+            message += `\nTotal Harga: Rp${total.toLocaleString('id-ID')}`;
+            message += `\n\nMohon bantuannya untuk proses checkout. Terima kasih!`;
+            
+            const encodedMessage = encodeURIComponent(message);
+            window.location.href = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
+        }
+
+        // Event listeners
+        cartButton.addEventListener('click', () => {
+            cartModal.style.display = 'block';
+            renderCart();
+        });
+
+        closeBtn.addEventListener('click', () => {
+            cartModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (event) => {
+            if (event.target == cartModal) {
+                cartModal.style.display = 'none';
+            }
+        });
+
+        checkoutBtn.addEventListener('click', checkout);
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                document.querySelector(targetId).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Mobile menu toggle
+        const menuButton = document.getElementById('menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        menuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Intersection Observer for scroll animation
+        const sections = document.querySelectorAll('.section-fade-in');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+        sections.forEach(section => {
+            observer.observe(section);
+        });
+
+        // FAQ accordion
+        document.querySelectorAll('.accordion-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const accordionItem = header.parentElement;
+                const content = accordionItem.querySelector('.accordion-content');
+                const icon = header.querySelector('span:last-child');
+
+                const isExpanded = content.classList.contains('is-expanded');
+
+                // Collapse all other open items
+                document.querySelectorAll('.accordion-content.is-expanded').forEach(item => {
+                    item.classList.remove('is-expanded');
+                    item.previousElementSibling.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                });
+
+                if (!isExpanded) {
+                    content.classList.add('is-expanded');
+                    icon.style.transform = 'rotate(45deg)';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
